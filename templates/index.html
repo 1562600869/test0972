@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>潜水俱乐部管理系统</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f0f4f8; color: #1a202c; min-height: 100vh; }
+header { background: linear-gradient(135deg, #0c4a6e, #0369a1); color: white; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+header h1 { font-size: 24px; display: flex; align-items: center; gap: 10px; }
+header h1::before { content: "🤿"; font-size: 28px; }
+.container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+.tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 2px solid #e2e8f0; }
+.tab { padding: 12px 24px; background: #e2e8f0; border: none; border-radius: 8px 8px 0 0; cursor: pointer; font-size: 14px; font-weight: 500; color: #475569; transition: all 0.2s; }
+.tab:hover { background: #cbd5e1; }
+.tab.active { background: white; color: #0369a1; border-bottom: 2px solid #0369a1; margin-bottom: -2px; }
+.panel { display: none; background: white; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.panel.active { display: block; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.stat-card { background: linear-gradient(135deg, #0ea5e9, #0284c7); color: white; padding: 20px; border-radius: 12px; }
+.stat-card h3 { font-size: 13px; opacity: 0.9; margin-bottom: 8px; }
+.stat-card .value { font-size: 32px; font-weight: bold; }
+.stat-card .label { font-size: 12px; opacity: 0.8; margin-top: 4px; }
+.stat-card.rank-1 { background: linear-gradient(135deg, #f59e0b, #d97706); }
+.stat-card.rank-2 { background: linear-gradient(135deg, #9ca3af, #6b7280); }
+.stat-card.rank-3 { background: linear-gradient(135deg, #cd7f32, #a0522d); }
+.stat-card.rank-4, .stat-card.rank-5 { background: linear-gradient(135deg, #10b981, #059669); }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group label { font-size: 13px; font-weight: 500; color: #475569; }
+.form-group input, .form-group select, .form-group textarea { padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; transition: border-color 0.2s; }
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: #0ea5e9; box-shadow: 0 0 0 3px rgba(14,165,233,0.1); }
+.form-group textarea { resize: vertical; min-height: 60px; }
+.btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.2s; }
+.btn-primary { background: #0ea5e9; color: white; }
+.btn-primary:hover { background: #0284c7; }
+.btn-danger { background: #ef4444; color: white; padding: 6px 12px; font-size: 12px; }
+.btn-danger:hover { background: #dc2626; }
+.btn-secondary { background: #64748b; color: white; padding: 6px 12px; font-size: 12px; }
+.btn-secondary:hover { background: #475569; }
+.btn-success { background: #10b981; color: white; padding: 6px 12px; font-size: 12px; }
+.btn-success:hover { background: #059669; }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+.form-actions { display: flex; gap: 12px; margin-bottom: 24px; }
+h2 { font-size: 18px; color: #1e293b; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid #e2e8f0; }
+table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+th { background: #f8fafc; font-weight: 600; color: #475569; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }
+tr:hover { background: #f8fafc; }
+td .actions { display: flex; gap: 8px; }
+.badge { display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+.badge-OW { background: #bae6fd; color: #0369a1; }
+.badge-AOW { background: #a5f3fc; color: #0e7490; }
+.badge-Rescue { background: #fecaca; color: #b91c1c; }
+.badge-Divemaster { background: #fde68a; color: #b45309; }
+.badge-Instructor { background: #bbf7d0; color: #15803d; }
+.empty { text-align: center; padding: 40px; color: #94a3b8; font-size: 14px; }
+.modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+.modal.active { display: flex; }
+.modal-content { background: white; border-radius: 12px; padding: 24px; max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto; }
+.modal-content h3 { margin-bottom: 20px; color: #1e293b; }
+.member-detail { background: #f8fafc; padding: 16px; border-radius: 8px; margin-bottom: 16px; }
+.member-detail h4 { color: #0369a1; margin-bottom: 8px; }
+.member-detail p { font-size: 14px; color: #475569; margin: 4px 0; }
+.detail-section { margin-top: 20px; }
+.detail-section h4 { font-size: 15px; color: #1e293b; margin-bottom: 12px; }
+.detail-section table { font-size: 13px; }
+.detail-section th, .detail-section td { padding: 8px; }
+.cert-badge { display: inline-flex; align-items: center; gap: 4px; }
+.cert-badge::before { content: "📜"; }
+.top5-list { display: flex; flex-direction: column; gap: 12px; }
+.top5-item { display: flex; align-items: center; gap: 16px; padding: 16px; background: #f8fafc; border-radius: 8px; }
+.top5-rank { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; font-size: 18px; }
+.top5-rank.rank-1 { background: linear-gradient(135deg, #f59e0b, #d97706); }
+.top5-rank.rank-2 { background: linear-gradient(135deg, #9ca3af, #6b7280); }
+.top5-rank.rank-3 { background: linear-gradient(135deg, #cd7f32, #a0522d); }
+.top5-rank.rank-4, .top5-rank.rank-5 { background: linear-gradient(135deg, #10b981, #059669); }
+.top5-info { flex: 1; }
+.top5-name { font-weight: 600; color: #1e293b; }
+.top5-count { color: #64748b; font-size: 13px; }
+.top5-badge { font-size: 24px; }
+.loading { text-align: center; padding: 20px; color: #64748b; }
+.toast { position: fixed; top: 20px; right: 20px; padding: 12px 24px; border-radius: 8px; color: white; font-size: 14px; z-index: 2000; animation: slideIn 0.3s ease; }
+.toast.success { background: #10b981; }
+.toast.error { background: #ef4444; }
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+</style>
+</head>
+<body>
+<header>
+    <h1>潜水俱乐部管理系统</h1>
+</header>
+
+<div class="container">
+    <div class="tabs">
+        <button class="tab active" data-tab="members">成员档案</button>
+        <button class="tab" data-tab="logs">潜水日志</button>
+        <button class="tab" data-tab="certs">证书记录</button>
+        <button class="tab" data-tab="stats">统计排行</button>
+    </div>
+
+    <div id="panel-members" class="panel active">
+        <h2>添加成员</h2>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>昵称</label>
+                <input type="text" id="member-nickname" placeholder="请输入昵称">
+            </div>
+            <div class="form-group">
+                <label>手机号</label>
+                <input type="text" id="member-phone" placeholder="请输入手机号">
+            </div>
+        </div>
+        <div class="form-actions">
+            <button class="btn btn-primary" onclick="addMember()">添加成员</button>
+        </div>
+
+        <h2>成员列表</h2>
+        <table id="members-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>昵称</th>
+                    <th>手机号</th>
+                    <th>最高证书</th>
+                    <th>注册时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <div id="panel-logs" class="panel">
+        <h2>添加潜水日志</h2>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>成员</label>
+                <select id="log-member"></select>
+            </div>
+            <div class="form-group">
+                <label>潜水日期</label>
+                <input type="date" id="log-date">
+            </div>
+            <div class="form-group">
+                <label>潜点名称</label>
+                <input type="text" id="log-site" placeholder="例如：马尔代夫蓝洞">
+            </div>
+            <div class="form-group">
+                <label>最大深度(米) 1~350整数</label>
+                <input type="number" step="1" min="1" max="350" id="log-depth" placeholder="1-350之间的整数">
+            </div>
+            <div class="form-group">
+                <label>水底时长(分钟)</label>
+                <input type="number" id="log-duration" placeholder="例如：45">
+            </div>
+            <div class="form-group">
+                <label>能见度(米)</label>
+                <input type="number" step="0.1" id="log-visibility" placeholder="例如：15">
+            </div>
+            <div class="form-group">
+                <label>水温(℃)</label>
+                <input type="number" step="0.1" id="log-temp" placeholder="例如：28">
+            </div>
+            <div class="form-group">
+                <label>伙伴昵称</label>
+                <input type="text" id="log-buddy" placeholder="潜伴昵称">
+            </div>
+            <div class="form-group" style="grid-column: span 2;">
+                <label>备注</label>
+                <textarea id="log-notes" placeholder="潜水感受、看到的海洋生物等"></textarea>
+            </div>
+        </div>
+        <div class="form-actions">
+            <button class="btn btn-primary" onclick="addDiveLog()">添加日志</button>
+        </div>
+
+        <h2>潜水日志列表</h2>
+        <table id="logs-table">
+            <thead>
+                <tr>
+                    <th>日期</th>
+                    <th>成员</th>
+                    <th>潜点</th>
+                    <th>深度(米)</th>
+                    <th>时长(分)</th>
+                    <th>能见度(米)</th>
+                    <th>水温(℃)</th>
+                    <th>潜伴</th>
+                    <th>备注</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <div id="panel-certs" class="panel">
+        <h2>添加证书记录</h2>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>成员</label>
+                <select id="cert-member"></select>
+            </div>
+            <div class="form-group">
+                <label>证书等级</label>
+                <select id="cert-level">
+                    <option value="OW">OW - 开放水域潜水员</option>
+                    <option value="AOW">AOW - 进阶开放水域潜水员</option>
+                    <option value="Rescue">Rescue - 救援潜水员</option>
+                    <option value="Divemaster">Divemaster - 潜水长</option>
+                    <option value="Instructor">Instructor - 教练</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>颁发机构</label>
+                <select id="cert-agency">
+                    <option value="PADI">PADI</option>
+                    <option value="SSI">SSI</option>
+                    <option value="NAUI">NAUI</option>
+                    <option value="其他">其他</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>发证日期</label>
+                <input type="date" id="cert-date">
+            </div>
+        </div>
+        <div class="form-actions">
+            <button class="btn btn-primary" onclick="addCertificate()">添加证书</button>
+        </div>
+
+        <h2>证书记录列表</h2>
+        <table id="certs-table">
+            <thead>
+                <tr>
+                    <th>发证日期</th>
+                    <th>成员</th>
+                    <th>证书等级</th>
+                    <th>颁发机构</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <div id="panel-stats" class="panel">
+        <h2>本月潜水排行 Top 5</h2>
+        <div id="top5-container" class="stats-grid"></div>
+
+        <h2 style="margin-top: 32px;">成员潜水统计</h2>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>选择成员</label>
+                <select id="stats-member" onchange="loadMemberStats()"></select>
+            </div>
+        </div>
+        <div id="member-stats-container"></div>
+    </div>
+</div>
+
+<div id="member-modal" class="modal">
+    <div class="modal-content">
+        <h3>成员详情</h3>
+        <div id="modal-body"></div>
+        <div class="form-actions" style="justify-content: flex-end; margin-top: 20px;">
+            <button class="btn btn-secondary" onclick="closeModal()">关闭</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+const API_BASE = 'http://localhost:6847/api';
+
+const CERT_NAMES = {
+    'OW': '开放水域潜水员',
+    'AOW': '进阶开放水域潜水员',
+    'Rescue': '救援潜水员',
+    'Divemaster': '潜水长',
+    'Instructor': '教练'
+};
+
+const CERT_ORDER = ['OW', 'AOW', 'Rescue', 'Divemaster', 'Instructor'];
+
+let members = [];
+
+document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+        if (tab.dataset.tab === 'members') loadMembers();
+        if (tab.dataset.tab === 'logs') loadLogs();
+        if (tab.dataset.tab === 'certs') loadCerts();
+        if (tab.dataset.tab === 'stats') loadStats();
+    });
+});
+
+function showToast(message, type = 'success') {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    toast.className = 'toast ' + type;
+    toast.textContent = message;
+    container.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+}
+
+async function apiRequest(url, method = 'GET', data = null) {
+    const options = {
+        method,
+        headers: { 'Content-Type': 'application/json' }
+    };
+    if (data) options.body = JSON.stringify(data);
+    try {
+        const res = await fetch(API_BASE + url, options);
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.error || '请求失败');
+        return result;
+    } catch (e) {
+        showToast(e.message, 'error');
+        throw e;
+    }
+}
+
+async function loadMembers() {
+    members = await apiRequest('/members');
+    const tbody = document.querySelector('#members-table tbody');
+    if (members.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty">暂无成员数据</td></tr>';
+    } else {
+        tbody.innerHTML = members.map(m => `
+            <tr>
+                <td>${m.id}</td>
+                <td>${escapeHtml(m.nickname)}</td>
+                <td>${escapeHtml(m.phone)}</td>
+                <td>${m.highest_cert ? `<span class="badge badge-${m.highest_cert}">${m.highest_cert}</span>` : '<span style="color:#94a3b8">暂无证书</span>'}</td>
+                <td>${formatDate(m.created_at)}</td>
+                <td class="actions">
+                    <button class="btn btn-success btn-sm" onclick="viewMemberDetail(${m.id})">详情</button>
+                    <button class="btn btn-secondary btn-sm" onclick="editMember(${m.id})">编辑</button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteMember(${m.id})">删除</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+    updateMemberSelects();
+}
+
+function updateMemberSelects() {
+    const options = members.map(m => `<option value="${m.id}">${escapeHtml(m.nickname)}</option>`).join('');
+    document.getElementById('log-member').innerHTML = options;
+    document.getElementById('stats-member').innerHTML = options;
+    const certMember = document.getElementById('cert-member');
+    certMember.innerHTML = options;
+    certMember.onchange = updateCertLevelOptions;
+    updateCertLevelOptions();
+}
+
+async function addMember() {
+    const nickname = document.getElementById('member-nickname').value.trim();
+    const phone = document.getElementById('member-phone').value.trim();
+    if (!nickname || !phone) {
+        showToast('请填写昵称和手机号', 'error');
+        return;
+    }
+    await apiRequest('/members', 'POST', { nickname, phone });
+    showToast('成员添加成功');
+    document.getElementById('member-nickname').value = '';
+    document.getElementById('member-phone').value = '';
+    loadMembers();
+}
+
+async function editMember(memberId) {
+    const member = members.find(m => m.id === memberId);
+    if (!member) return;
+    const newNickname = prompt('输入新昵称：', member.nickname);
+    if (newNickname === null) return;
+    const newPhone = prompt('输入新手机号：', member.phone);
+    if (newPhone === null) return;
+    if (!newNickname.trim() || !newPhone.trim()) {
+        showToast('昵称和手机号不能为空', 'error');
+        return;
+    }
+    await apiRequest('/members/' + memberId, 'PUT', { nickname: newNickname.trim(), phone: newPhone.trim() });
+    showToast('成员信息已更新');
+    loadMembers();
+}
+
+async function deleteMember(memberId) {
+    if (!confirm('确定要删除该成员吗？相关的潜水日志和证书记录也会被删除。')) return;
+    await apiRequest('/members/' + memberId, 'DELETE');
+    showToast('成员已删除');
+    loadMembers();
+}
+
+async function viewMemberDetail(memberId) {
+    const member = members.find(m => m.id === memberId);
+    const stats = await apiRequest(`/members/${memberId}/stats`);
+    const logs = await apiRequest(`/members/${memberId}/logs`);
+    const certs = await apiRequest(`/members/${memberId}/certs`);
+
+    const modal = document.getElementById('member-modal');
+    const body = document.getElementById('modal-body');
+
+    body.innerHTML = `
+        <div class="member-detail">
+            <h4>${escapeHtml(member.nickname)}</h4>
+            <p><strong>手机号：</strong>${escapeHtml(member.phone)}</p>
+            <p><strong>最高证书：</strong>${member.highest_cert ? `<span class="badge badge-${member.highest_cert}">${member.highest_cert} - ${CERT_NAMES[member.highest_cert]}</span>` : '暂无证书'}</p>
+            <p><strong>注册时间：</strong>${formatDate(member.created_at)}</p>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>总潜水次数</h3>
+                <div class="value">${stats.total_dives}</div>
+                <div class="label">次</div>
+            </div>
+            <div class="stat-card">
+                <h3>累计水底时长</h3>
+                <div class="value">${stats.total_duration}</div>
+                <div class="label">分钟</div>
+            </div>
+            <div class="stat-card">
+                <h3>最大深度记录</h3>
+                <div class="value">${stats.max_depth}</div>
+                <div class="label">米</div>
+            </div>
+        </div>
+        <div class="detail-section">
+            <h4>证书记录 (${certs.length})</h4>
+            ${certs.length === 0 ? '<p class="empty" style="padding:20px;">暂无证书记录</p>' : `
+            <table>
+                <thead><tr><th>发证日期</th><th>等级</th><th>机构</th></tr></thead>
+                <tbody>${certs.map(c => `
+                    <tr>
+                        <td>${c.issue_date}</td>
+                        <td><span class="badge badge-${c.cert_level}">${c.cert_level}</span> ${CERT_NAMES[c.cert_level]}</td>
+                        <td>${c.agency}</td>
+                    </tr>
+                `).join('')}</tbody>
+            </table>`}
+        </div>
+        <div class="detail-section">
+            <h4>潜水日志 (${logs.length})</h4>
+            ${logs.length === 0 ? '<p class="empty" style="padding:20px;">暂无潜水日志</p>' : `
+            <table>
+                <thead><tr><th>日期</th><th>潜点</th><th>深度(米)</th><th>时长(分)</th></tr></thead>
+                <tbody>${logs.map(l => `
+                    <tr>
+                        <td>${l.dive_date}</td>
+                        <td>${escapeHtml(l.site_name)}</td>
+                        <td>${l.max_depth}</td>
+                        <td>${l.duration}</td>
+                    </tr>
+                `).join('')}</tbody>
+            </table>`}
+        </div>
+    `;
+    modal.classList.add('active');
+}
+
+function closeModal() {
+    document.getElementById('member-modal').classList.remove('active');
+}
+
+async function loadLogs() {
+    if (members.length === 0) await loadMembers();
+    const logs = await apiRequest('/logs');
+    const tbody = document.querySelector('#logs-table tbody');
+    if (logs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" class="empty">暂无潜水日志</td></tr>';
+    } else {
+        tbody.innerHTML = logs.map(l => `
+            <tr>
+                <td>${l.dive_date}</td>
+                <td>${escapeHtml(l.member_name)}</td>
+                <td>${escapeHtml(l.site_name)}</td>
+                <td>${l.max_depth}</td>
+                <td>${l.duration}</td>
+                <td>${l.visibility || '-'}</td>
+                <td>${l.water_temp || '-'}</td>
+                <td>${l.buddy_name ? escapeHtml(l.buddy_name) : '-'}</td>
+                <td>${l.notes ? escapeHtml(l.notes.substring(0, 20)) + (l.notes.length > 20 ? '...' : '') : '-'}</td>
+                <td class="actions">
+                    <button class="btn btn-danger btn-sm" onclick="deleteLog(${l.id})">删除</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+}
+
+async function addDiveLog() {
+    const member_id = document.getElementById('log-member').value;
+    const dive_date = document.getElementById('log-date').value;
+    const site_name = document.getElementById('log-site').value.trim();
+    const max_depth = document.getElementById('log-depth').value;
+    const duration = document.getElementById('log-duration').value;
+    const visibility = document.getElementById('log-visibility').value;
+    const water_temp = document.getElementById('log-temp').value;
+    const buddy_name = document.getElementById('log-buddy').value.trim();
+    const notes = document.getElementById('log-notes').value.trim();
+
+    if (!member_id || !dive_date || !site_name || !max_depth || !duration) {
+        showToast('请填写必填项（成员、日期、潜点、深度、时长）', 'error');
+        return;
+    }
+
+    const depthVal = parseInt(max_depth, 10);
+    if (isNaN(depthVal) || depthVal !== parseFloat(max_depth) || depthVal < 1 || depthVal > 350) {
+        showToast('最大深度必须为1到350之间的正整数', 'error');
+        return;
+    }
+
+    await apiRequest('/logs', 'POST', {
+        member_id, dive_date, site_name, max_depth, duration,
+        visibility, water_temp, buddy_name, notes
+    });
+
+    showToast('潜水日志添加成功');
+    document.getElementById('log-site').value = '';
+    document.getElementById('log-depth').value = '';
+    document.getElementById('log-duration').value = '';
+    document.getElementById('log-visibility').value = '';
+    document.getElementById('log-temp').value = '';
+    document.getElementById('log-buddy').value = '';
+    document.getElementById('log-notes').value = '';
+    loadLogs();
+}
+
+async function deleteLog(logId) {
+    if (!confirm('确定要删除这条潜水日志吗？')) return;
+    await apiRequest('/logs/' + logId, 'DELETE');
+    showToast('日志已删除');
+    loadLogs();
+}
+
+async function loadCerts() {
+    if (members.length === 0) await loadMembers();
+    const certs = await apiRequest('/certs');
+    const tbody = document.querySelector('#certs-table tbody');
+    if (certs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty">暂无证书记录</td></tr>';
+    } else {
+        tbody.innerHTML = certs.map(c => `
+            <tr>
+                <td>${c.issue_date}</td>
+                <td>${escapeHtml(c.member_name)}</td>
+                <td><span class="badge badge-${c.cert_level}">${c.cert_level}</span> ${CERT_NAMES[c.cert_level]}</td>
+                <td>${c.agency}</td>
+                <td class="actions">
+                    <button class="btn btn-danger btn-sm" onclick="deleteCert(${c.id})">删除</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+}
+
+async function addCertificate() {
+    const member_id = document.getElementById('cert-member').value;
+    const cert_level = document.getElementById('cert-level').value;
+    const agency = document.getElementById('cert-agency').value;
+    const issue_date = document.getElementById('cert-date').value;
+
+    if (!member_id || !cert_level || !agency || !issue_date) {
+        showToast('请填写所有必填项', 'error');
+        return;
+    }
+
+    const member = members.find(m => m.id === parseInt(member_id));
+    if (member && member.highest_cert) {
+        const newIdx = CERT_ORDER.indexOf(cert_level);
+        const currentIdx = CERT_ORDER.indexOf(member.highest_cert);
+        if (newIdx < currentIdx) {
+            showToast(`新证书等级 ${cert_level} 低于当前最高等级 ${member.highest_cert}，不允许降级记录`, 'error');
+            return;
+        }
+    }
+
+    await apiRequest('/certs', 'POST', { member_id, cert_level, agency, issue_date });
+    showToast('证书记录添加成功');
+    loadCerts();
+    loadMembers();
+}
+
+function updateCertLevelOptions() {
+    const memberId = document.getElementById('cert-member').value;
+    const select = document.getElementById('cert-level');
+    const member = members.find(m => m.id === parseInt(memberId));
+    const highestIdx = member && member.highest_cert ? CERT_ORDER.indexOf(member.highest_cert) : -1;
+    const options = CERT_ORDER.map((level, idx) => {
+        const disabled = (highestIdx >= 0 && idx < highestIdx) ? 'disabled' : '';
+        return `<option value="${level}" ${disabled}>${level} - ${CERT_NAMES[level]}${disabled ? ' (低于当前等级)' : ''}</option>`;
+    }).join('');
+    select.innerHTML = options;
+    if (highestIdx >= 0) {
+        select.value = CERT_ORDER[highestIdx];
+    }
+}
+
+async function deleteCert(certId) {
+    if (!confirm('确定要删除这条证书记录吗？')) return;
+    await apiRequest('/certs/' + certId, 'DELETE');
+    showToast('证书记录已删除');
+    loadCerts();
+    loadMembers();
+}
+
+async function loadStats() {
+    if (members.length === 0) await loadMembers();
+    const top5 = await apiRequest('/top5');
+    const container = document.getElementById('top5-container');
+    const medals = ['🥇', '🥈', '🥉', '🏅', '🏅'];
+
+    if (top5.length === 0 || top5.every(t => t.dive_count === 0)) {
+        container.innerHTML = '<div class="empty" style="grid-column: span 5;">本月暂无潜水记录</div>';
+    } else {
+        container.innerHTML = top5.map((t, i) => `
+            <div class="stat-card rank-${i + 1}">
+                <h3 style="display:flex; justify-content:space-between; align-items:center;">
+                    <span>第 ${i + 1} 名</span>
+                    <span style="font-size:20px;">${medals[i]}</span>
+                </h3>
+                <div class="value" style="font-size:20px;">${escapeHtml(t.nickname)}</div>
+                <div class="label">本月潜水 ${t.dive_count} 次</div>
+            </div>
+        `).join('');
+    }
+
+    loadMemberStats();
+}
+
+async function loadMemberStats() {
+    const memberId = document.getElementById('stats-member').value;
+    if (!memberId) return;
+    const stats = await apiRequest(`/members/${memberId}/stats`);
+    const member = members.find(m => m.id === parseInt(memberId));
+    const container = document.getElementById('member-stats-container');
+
+    container.innerHTML = `
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>成员</h3>
+                <div class="value" style="font-size:22px;">${escapeHtml(member.nickname)}</div>
+                <div class="label">${member.highest_cert ? CERT_NAMES[member.highest_cert] : '暂无证书'}</div>
+            </div>
+            <div class="stat-card">
+                <h3>总潜水次数</h3>
+                <div class="value">${stats.total_dives}</div>
+                <div class="label">次</div>
+            </div>
+            <div class="stat-card">
+                <h3>累计水底时长</h3>
+                <div class="value">${stats.total_duration}</div>
+                <div class="label">分钟 (${(stats.total_duration / 60).toFixed(1)} 小时)</div>
+            </div>
+            <div class="stat-card">
+                <h3>最大深度记录</h3>
+                <div class="value">${stats.max_depth}</div>
+                <div class="label">米</div>
+            </div>
+        </div>
+    `;
+}
+
+function formatDate(dateStr) {
+    const d = new Date(dateStr);
+    return d.toLocaleDateString('zh-CN');
+}
+
+function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
+document.getElementById('member-modal').addEventListener('click', (e) => {
+    if (e.target.id === 'member-modal') closeModal();
+});
+
+loadMembers();
+</script>
+</body>
+</html>
